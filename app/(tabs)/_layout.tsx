@@ -1,45 +1,126 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-import { Platform } from 'react-native';
+import { Ionicons } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
+import React, { createContext, useContext, useState } from "react";
+import { Animated, Platform } from "react-native";
 
-import { HapticTab } from '@/components/HapticTab';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import TabBarBackground from '@/components/ui/TabBarBackground';
-import { Colors } from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
+type TabBarContextType = {
+  scrollY: Animated.Value;
+  visible: boolean;
+  show: () => void;
+  hide: () => void;
+};
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export const TabBarContext = createContext<TabBarContextType | undefined>(
+  undefined
+);
+
+export function useTabBar() {
+  const context = useContext(TabBarContext);
+ 
+  if (context === undefined) {
+    throw new Error("useTabBar must be used within a TabBarProvider");
+  }
+  return context;
+}
+
+export default function TabsLayout() {
+  const [visible, setVisible] = useState(true);
+  const show = () => setVisible(true);
+  const hide = () => setVisible(false);
+  const [scrollY] = useState(() => new Animated.Value(0));
+
+  
+  const translateY = scrollY.interpolate({
+    inputRange: [-50, 0, 50],
+    outputRange: [0, 0, Platform.OS === "ios" ? 85 : 65],
+    extrapolate: "clamp",
+  });
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
-          ios: {
-            // Use a transparent background on iOS to show the blur effect
-            position: 'absolute',
+    <TabBarContext.Provider value={{ scrollY,visible, show, hide }}>
+      <Tabs
+        screenOptions={{
+          tabBarStyle: {
+            backgroundColor: "#ffffff",
+            borderTopWidth: 1,
+            borderTopColor: "#e5e7eb22",
+            height: Platform.OS === "ios" ? 85 : 65,
+            paddingBottom: Platform.OS === "ios" ? 25 : 5,
+            paddingTop: 5,
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            elevation: 4,
+            shadowColor: "#000",
+            shadowOffset: {
+              width: 0,
+              height: -2,
+            },
+            shadowOpacity: 0.1,
+            shadowRadius: 3,
+            transform: [{ translateY }],
           },
-          default: {},
-        }),
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          tabBarActiveTintColor: "#00bfa6",
+          tabBarInactiveTintColor: "#9CA3AF",
+          tabBarLabelStyle: {
+            fontSize: 12,
+            fontWeight: "500",
+            paddingBottom: Platform.OS === "ios" ? 0 : 4,
+          },
         }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="(home)"
+          options={{
+            headerShown: false,
+            title: "",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="home" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="(reminder)"
+          options={{
+            headerShown: false,
+            title: "",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="notifications" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="(location)/index"
+          options={{
+            headerShown: false,
+            title: "",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="location" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="(appointment)"
+          options={{
+            headerShown: false,
+            title: "",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="calendar" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="(profile)"
+          options={{
+            headerShown: false,
+            title: "",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="person" size={size} color={color} />
+            ),
+          }}
+        />
+      </Tabs>
+    </TabBarContext.Provider>
   );
 }
